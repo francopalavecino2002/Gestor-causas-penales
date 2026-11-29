@@ -325,6 +325,10 @@ productos: **solo datos ficticios**.
 4. Agenda > «Cargá una audiencia» > elegí la causa > «Pegá una notificación», pegá el texto de
    ejemplo de abajo y tocá «Completá con IA». Revisá los datos y guardá.
 
+5. Para el chat: tocá «Asistente IA» en el menú (en el celular, en el menú de tu cuenta) y probá
+   «¿Qué audiencias tengo esta semana?». Desde una causa, «Preguntale a la IA» abre el chat sobre esa
+   causa. Cada respuesta cita sus fuentes con un número que lleva a la causa (ADR-0051).
+
 Texto de ejemplo (inventado):
 
 ```text
