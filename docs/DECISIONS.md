@@ -2305,8 +2305,13 @@ Superseded decisions are marked, never deleted.
     (default `true`, right for Gemini's free tier) makes the screen warn that the provider may train
     on the texts.
   - **Who:** any member; the records are the member's own view. `POST /api/v1/ai-assist/chat` with
-    `{caseId?, messages[≤12]}`, the last being the user's question (≤2,000 characters); errors reuse
-    ADR-0033's problem types plus `invalid-chat` (400).
+    `{caseId?, messages[≤12]}`, alternating and starting and ending with the user's question (≤2,000
+    characters); errors reuse ADR-0033's problem types plus `invalid-chat` (400). Any failure is
+    logged and counts against the per-minute limit; like the hearing draft, two simultaneous
+    requests can both pass the count (accepted: the provider's own quota is the real ceiling).
+  - **Fenced records.** The records go between `<<<` and `>>>`; free text inside them (notes,
+    results, custom fields) has those delimiters and anything like `[F3]` rewritten, so a note cannot
+    close the fence or forge a citation.
   - **UI:** "Asistente IA" in the sidebar and the phone's account menu (the bottom nav keeps five
     items), `/asistente?causa=<id>`, suggested questions, a "Todo lo que ves / Una causa" switch, and
     "Preguntale a la IA" on the case screen when the assistant is on.

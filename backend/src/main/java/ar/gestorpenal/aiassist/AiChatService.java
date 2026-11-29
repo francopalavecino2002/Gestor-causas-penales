@@ -64,9 +64,7 @@ class AiChatService {
     ChatAnswer ask(AuthenticatedUser user, ChatRequest request) {
         List<ChatRequest.Message> messages = request.messages();
         ChatRequest.Message question = messages.getLast();
-        if (question.role() != ChatRole.USER) {
-            throw new InvalidChatException("The conversation must end with the user's question");
-        }
+        requireAlternatingTurns(messages);
         if (question.text().length() > ChatRequest.QUESTION_MAX) {
             throw new InvalidChatException("A question has at most " + ChatRequest.QUESTION_MAX + " characters");
         }
@@ -77,7 +75,8 @@ class AiChatService {
         String answer;
         try {
             answer = model.reply(instructions(), turns(messages, context));
-        } catch (AiProviderException exception) {
+        } catch (RuntimeException exception) {
+            // Any failure counts against the per-minute limit, not only the ones the adapter expected.
             assistance.record(user, Feature.CHAT, request.caseId(), Outcome.FAILED);
             throw exception;
         }
@@ -86,6 +85,19 @@ class AiChatService {
         String caseCaption = request.caseId() == null ? null : context.items().getFirst().caseCaption();
         return new ChatAnswer(
                 cited.text(), sources(cited.sources()), context.items().size(), caseCaption, ChatAnswer.DISCLAIMER);
+    }
+
+    /** User first and last, alternating: what the providers accept (Gemini rejects anything else). */
+    private static void requireAlternatingTurns(List<ChatRequest.Message> messages) {
+        for (int index = 0; index < messages.size(); index++) {
+            ChatRole expected = index % 2 == 0 ? ChatRole.USER : ChatRole.ASSISTANT;
+            if (messages.get(index).role() != expected) {
+                throw new InvalidChatException("The conversation must alternate, starting and ending with the user");
+            }
+        }
+        if (messages.size() % 2 == 0) {
+            throw new InvalidChatException("The conversation must end with the user's question");
+        }
     }
 
     private String instructions() {

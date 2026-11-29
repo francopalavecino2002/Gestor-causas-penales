@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.regex.Pattern;
 
 /**
  * The records chosen for one question, each with a label ({@code F1}, {@code F2}...) the model cites.
@@ -18,6 +19,8 @@ final class ChatContext {
 
     /** One long record (a case with many defendants) cannot take the whole budget. */
     static final int MAX_ITEM_CHARS = 4_000;
+
+    private static final Pattern FORGED_LABEL = Pattern.compile("\\[\\s*F(\\d+)\\s*\\]");
 
     private final List<KnowledgeItem> items = new ArrayList<>();
     private final Set<String> seen = new HashSet<>();
@@ -60,10 +63,19 @@ final class ChatContext {
             String text = item.text().length() > MAX_ITEM_CHARS
                     ? item.text().substring(0, MAX_ITEM_CHARS) + " [recortado]"
                     : item.text();
+            text = defused(text);
             block.append("[F").append(index + 1).append("] ").append(kindName(item.kind())).append('\n')
                     .append(text).append("\n\n");
         }
         return block.toString().strip();
+    }
+
+    /**
+     * A record's free text (notes, results, custom fields) cannot close the records' fence or forge a
+     * label: the delimiters and anything that looks like a label are rewritten.
+     */
+    static String defused(String text) {
+        return FORGED_LABEL.matcher(text.replace("<<<", "‹‹‹").replace(">>>", "›››")).replaceAll("(F$1)");
     }
 
     private static String kindName(KnowledgeItem.Kind kind) {
