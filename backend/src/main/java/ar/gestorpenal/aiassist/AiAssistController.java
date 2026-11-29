@@ -11,14 +11,19 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
-/** The optional AI assistance (ADR-0033): the firm's switch and the hearing draft from a notification. */
+/**
+ * The optional AI assistance (ADR-0033): the firm's switch, the hearing draft from a notification
+ * and the chat (ADR-0051).
+ */
 @RestController
 class AiAssistController {
 
     private final AiAssistService assistance;
+    private final AiChatService chat;
 
-    AiAssistController(AiAssistService assistance) {
+    AiAssistController(AiAssistService assistance, AiChatService chat) {
         this.assistance = assistance;
+        this.chat = chat;
     }
 
     @GetMapping("/api/v1/ai-assist")
@@ -40,5 +45,11 @@ class AiAssistController {
             @PathVariable UUID caseId,
             @Valid @RequestBody HearingDraftRequest body) {
         return assistance.hearingDraft(user, caseId, body.text());
+    }
+
+    /** A question to the assistant's chat (ADR-0051); the conversation is not stored. */
+    @PostMapping("/api/v1/ai-assist/chat")
+    ChatAnswer chat(@AuthenticationPrincipal AuthenticatedUser user, @Valid @RequestBody ChatRequest body) {
+        return chat.ask(user, body);
     }
 }

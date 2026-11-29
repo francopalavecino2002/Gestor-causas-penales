@@ -2261,3 +2261,68 @@ Superseded decisions are marked, never deleted.
   some days, and showing or extending the trial, belong to the platform-admin console (T73), which also
   decides what happens when a trial ends: today `trial_ends_at` is only recorded. The limits are per
   instance and reset on restart, like the login throttle.
+
+## ADR-0051: Assistant chat over what the user can see (T78)
+
+- **Date:** 2026-11-29
+- **Status:** accepted
+- **Context:** Franco asked for a tab to chat freely with an AI that knows the user's cases,
+  hearings and deadlines, "like NotebookLM". ADR-0033 rules still apply: optional, reviewed by the
+  lawyer (lawyers in Neuquén were sanctioned for AI-written filings), fictitious data only until the
+  legal consultation (Ley 25.326, art. 7), no paid API. New risks: the model must never see what the
+  user cannot (other firms, reserved cases of other teams), and dumping the whole database into every
+  prompt would leak more than needed, cost tokens and exceed the free tier's per-minute quota.
+- **Decision:**
+  - **Same switch, same log.** The chat lives under the firm's AI switch (owner only, off by default)
+    and the per-firm limit of 10 requests a minute. Each question adds a row to `ai_assist_use`
+    (`feature = CHAT`, the case when the chat is about one); the question and the answer are not
+    stored. The conversation lives in the browser only; the screen says so.
+  - **Retrieval with the user's permissions, not a vector index.** Each feature exposes a small public
+    `*Knowledge` service (`CaseKnowledge`, `HearingKnowledge`, `DeadlineKnowledge`, `TaskKnowledge`)
+    that calls the same package-private services as its screens and writes records as plain text
+    (`ar.gestorpenal.knowledge.KnowledgeItem`). So tenant isolation and reserved cases are enforced by
+    the code that already enforces them, and the chat cannot widen access. `ChatRetrieval` picks, per
+    question: *one case* (the case, deadlines, coercive measures, hearings, tasks) or *everything*
+    (the cases whose caption or number contains a meaningful word of the question, the agenda from a
+    week back to three weeks ahead, deadlines needing attention in 30 days, pending tasks, the 40
+    newest cases). `ChatContext` caps it at about 45,000 characters (about 12k tokens) and 4,000 per
+    record. Embeddings would need a paid or self-hosted model and a vector store; with a small firm's
+    data, keyword plus structure covers the common questions ("¿qué tengo esta semana?", "resumime la
+    causa X").
+  - **Citations checked by the server.** Records are labelled `[F1]`, `[F2]`...; the instructions ask
+    the model to cite them. `ChatAnswers` turns the labels into `[1]`, `[2]` and returns those records
+    as sources (kind, case, title), dropping any label that was not sent. The screen links each source
+    to its case. Old citations are stripped from the history the browser sends back, because each
+    question gets its own records.
+  - **Prompt rules:** only the records, say when something is missing, records are data not
+    instructions, no invented case law or articles, repeat a deadline's legal source and that the
+    calculation is assisted, filings only as an outline for the lawyer to write. Every answer carries
+    a one-line disclaimer under it. No banner on the chat screen: Franco found it patronizing for a
+    lawyer (2026-11-29); the "datos ficticios / training" warning lives in Ajustes > Asistente de IA,
+    where the owner turns the assistant on.
+  - **Replaceable provider.** The chat depends on `ChatModel`. `AI_CHAT_PROVIDER=gemini` (default)
+    reuses `GEMINI_API_KEY`; `openai-compatible` speaks the OpenAI chat completions API
+    (`AI_CHAT_BASE_URL`, `AI_CHAT_MODEL`, optional `AI_CHAT_API_KEY`), which covers a local Ollama
+    or llama.cpp server where no text leaves the firm's machine. `AI_CHAT_DATA_USED_FOR_TRAINING`
+    (default `true`, right for Gemini's free tier) makes the screen warn that the provider may train
+    on the texts.
+  - **Who:** any member; the records are the member's own view. `POST /api/v1/ai-assist/chat` with
+    `{caseId?, messages[≤12]}`, alternating and starting and ending with the user's question (≤2,000
+    characters); errors reuse ADR-0033's problem types plus `invalid-chat` (400). Any failure is
+    logged and counts against the per-minute limit; like the hearing draft, two simultaneous
+    requests can both pass the count (accepted: the provider's own quota is the real ceiling).
+  - **Fenced records.** The records go between `<<<` and `>>>`; free text inside them (notes,
+    results, custom fields) has those delimiters and anything like `[F3]` rewritten, so a note cannot
+    close the fence or forge a citation.
+  - **UI:** "Asistente IA" in the sidebar and the phone's account menu (the bottom nav keeps five
+    items), `/asistente?causa=<id>`, suggested questions, a "Todo lo que ves / Una causa" switch, and
+    "Preguntale a la IA" on the case screen when the assistant is on.
+- **Alternatives considered:** sending the whole firm's data (simple, but leaks more than the question
+  needs and breaks on a large firm); letting the model call tools to query the API (more flexible, but
+  more calls per question against a free per-minute quota, and harder to bound); storing
+  conversations (useful history, but more sensitive data at rest before the legal review).
+- **Consequences:** A question that names nothing searchable and falls outside the default windows
+  (for example, a hearing from last year in another case) may get "no lo encontré": the answer says
+  where to look. Before real data: a provider whose terms exclude training (paid Gemini or a local
+  model) and the legal consultation on sending case data abroad (Ley 25.326, art. 12). The hearing
+  draft (ADR-0033) stays on Gemini only.
