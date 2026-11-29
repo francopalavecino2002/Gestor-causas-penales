@@ -82,7 +82,9 @@ for (const viewport of [
 
     await page.goto("/asistente");
     await expect(page.getByRole("heading", { level: 1, name: "Asistente" })).toBeVisible();
-    await expect(page.getByText("Te ayuda, no te reemplaza")).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "¿Qué audiencias tengo esta semana?" }),
+    ).toBeVisible();
     await captureChat(page, `empty-${viewport.name}`, viewport.name === "desktop");
 
     await page.getByRole("button", { name: "¿Qué audiencias tengo esta semana?" }).click();

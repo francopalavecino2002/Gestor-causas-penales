@@ -46,12 +46,10 @@ describe("assistant page", () => {
     renderApp("/asistente");
 
     expect(await screen.findByRole("heading", { level: 1, name: "Asistente" })).toBeInTheDocument();
-    expect(await screen.findByText("Te ayuda, no te reemplaza")).toBeInTheDocument();
-    expect(
-      screen.getByText(/Google Gemini puede usar los textos para entrenar/),
-    ).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "¿Qué audiencias tengo esta semana?" }));
+    fireEvent.click(
+      await screen.findByRole("button", { name: "¿Qué audiencias tengo esta semana?" }),
+    );
 
     const citation = await screen.findAllByRole("link", { name: /Fuente 1: Audiencia/ });
     expect(citation[0]).toHaveAttribute("href", `/causas/${CASE_ID}`);
