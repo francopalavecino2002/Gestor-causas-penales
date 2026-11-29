@@ -46,6 +46,7 @@ import { PersonsPage } from "@/features/persons/persons-page";
 import { PUBLIC_CALCULATOR_PATH } from "@/features/public-deadlines/public-deadline-format";
 import { PublicDeadlinePage } from "@/features/public-deadlines/public-deadline-page";
 import { AiAssistSection } from "@/features/ai-assist/ai-assist-section";
+import { AssistantPage } from "@/features/ai-assist/assistant-page";
 import { CalendarFeedSection } from "@/features/calendar-feed/calendar-feed-section";
 import { CatalogsSection } from "@/features/settings/catalogs-section";
 import { CustomFieldsSection } from "@/features/settings/custom-fields-section";
@@ -240,6 +241,18 @@ const tasksRoute = createRoute({
   },
 });
 
+/** The AI assistant's chat (ADR-0051). `?causa` keeps the conversation about one case linkable. */
+const assistantRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: "/asistente",
+  validateSearch: (search: Record<string, unknown>): { causa?: string } =>
+    typeof search.causa === "string" && isCaseId(search.causa) ? { causa: search.causa } : {},
+  component: function AssistantRoute() {
+    const { causa } = assistantRoute.useSearch();
+    return <AssistantPage key={causa ?? "todo"} caseId={causa} />;
+  },
+});
+
 /** The firm's news wall (T49, ADR-0039). */
 const newsRoute = createRoute({
   getParentRoute: () => appRoute,
@@ -369,6 +382,7 @@ const routeTree = rootRoute.addChildren([
     deadlinesRoute,
     tasksRoute,
     newsRoute,
+    assistantRoute,
     personsRoute,
     personRoute,
     feesRoute,
