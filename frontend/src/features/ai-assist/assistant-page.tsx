@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { CircleAlert, LoaderCircle, RotateCcw, Send, ShieldAlert, Sparkles } from "lucide-react";
+import { CircleAlert, LoaderCircle, RotateCcw, Send, Sparkles } from "lucide-react";
 
 import { PageHeader } from "@/components/shell/page-header";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -232,24 +232,6 @@ export function AssistantPage({ caseId }: { caseId?: string }) {
         <NotReady available={data.chatAvailable} />
       ) : (
         <div className="grid max-w-3xl gap-6">
-          <Alert variant="deadline">
-            <ShieldAlert aria-hidden="true" />
-            <AlertTitle>Te ayuda, no te reemplaza</AlertTitle>
-            <AlertDescription>
-              <p>
-                La IA puede equivocarse u omitir datos. Verificá cada respuesta en la causa y en la
-                norma antes de actuar. No guarda la conversación: si salís de esta pantalla, se
-                borra.
-              </p>
-              {data.chatDataUsedForTraining && (
-                <p className="mt-1.5">
-                  Usalo solo con datos ficticios: con el plan actual, {data.chatProvider} puede usar
-                  los textos para entrenar sus modelos.
-                </p>
-              )}
-            </AlertDescription>
-          </Alert>
-
           <ScopeChooser caseId={caseId} caption={caption} onChange={changeScope} />
 
           <section aria-labelledby={`${id}-conversation`} className="grid gap-4">
