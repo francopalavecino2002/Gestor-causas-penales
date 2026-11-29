@@ -25,6 +25,11 @@ class AiAssistProblemHandler {
         return problem(HttpStatus.TOO_MANY_REQUESTS, "ai-assist-rate-limited", "Too many requests", exception.getMessage());
     }
 
+    @ExceptionHandler(InvalidChatException.class)
+    ProblemDetail invalidChat(InvalidChatException exception) {
+        return problem(HttpStatus.BAD_REQUEST, "invalid-chat", "Invalid conversation", exception.getMessage());
+    }
+
     @ExceptionHandler(AiCaseNotFoundException.class)
     ProblemDetail notFound(AiCaseNotFoundException exception) {
         return problem(HttpStatus.NOT_FOUND, "not-found", "Not found", exception.getMessage());
