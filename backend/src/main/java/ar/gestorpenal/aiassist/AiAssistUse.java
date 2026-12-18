@@ -26,7 +26,9 @@ import lombok.NoArgsConstructor;
 class AiAssistUse extends TenantScopedEntity {
 
     enum Feature {
-        HEARING_FROM_NOTIFICATION
+        HEARING_FROM_NOTIFICATION,
+        /** A question to the assistant's chat (ADR-0051); the case is set when the chat was about one. */
+        CHAT
     }
 
     enum Outcome {

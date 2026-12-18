@@ -44,6 +44,7 @@ referencia completa está en [`.env.example`](../.env.example).
 | `DB_POOL_SIZE` | no (5) | Conexiones a la base. Los planes chicos permiten pocas. |
 | `PORT` | no (8081) | La mayoría de las plataformas la define sola. |
 | `GEMINI_API_KEY` | no | Asistencia con IA. Dejala vacía con causas reales hasta la revisión legal (ADR-0033). |
+| `AI_CHAT_PROVIDER` | no | Proveedor del chat del Asistente: `gemini` (por defecto) u `openai-compatible` con `AI_CHAT_BASE_URL` y `AI_CHAT_MODEL` (ADR-0051). |
 | `MAIL_SMTP_*`, `MAIL_FROM` | no | Correo saliente: ver *Correo saliente*. Sin ellas no se manda ningún correo. |
 | `APP_PUBLIC_URL` | sí, con correo | `https://<dominio>`: los enlaces de los correos (recuperar la contraseña, confirmar el email). Ver *Correo saliente*. |
 | `APP_SIGNUP_ENABLED` | no (`false`) | `true` abre la página pública "Probá gratis". Exige `MAIL_SMTP_HOST`: sin correo la app no arranca. Ver *Alta por cuenta propia*. |

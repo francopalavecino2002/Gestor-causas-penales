@@ -1,7 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import {
+  askAssistant,
   changeAiAssist,
+  type ChatMessage,
   fetchAiAssist,
   requestHearingDraft,
 } from "@/features/ai-assist/ai-assist-api";
@@ -34,5 +36,12 @@ export function useHearingDraft() {
   return useMutation({
     mutationFn: ({ caseId, text }: { caseId: string; text: string }) =>
       requestHearingDraft(caseId, text),
+  });
+}
+
+export function useAskAssistant() {
+  return useMutation({
+    mutationFn: ({ caseId, messages }: { caseId: string | null; messages: ChatMessage[] }) =>
+      askAssistant(caseId, messages),
   });
 }

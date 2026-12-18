@@ -6,6 +6,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { PageHeader } from "@/components/shell/page-header";
+import { AskAboutCaseLink } from "@/features/ai-assist/ask-about-case-link";
 import { FIRM_TIME_ZONE, localDay, todayIn } from "@/features/agenda/agenda-dates";
 import { cppArticle } from "@/features/agenda/agenda-format";
 import { useAgendaCache } from "@/features/agenda/agenda-queries";
@@ -377,12 +378,15 @@ function CaseScreen({ detail }: { detail: CaseDetail }) {
                 </p>
                 {area && area.flags.length > 0 && <AreaDraftNote area={area} />}
               </div>
-              {rights.edit && (
-                <Button variant="outline" onClick={() => setDialog({ kind: "case" })}>
-                  <Pencil aria-hidden="true" />
-                  Editá la causa
-                </Button>
-              )}
+              <div className="flex flex-wrap gap-2">
+                <AskAboutCaseLink caseId={detail.id} />
+                {rights.edit && (
+                  <Button variant="outline" onClick={() => setDialog({ kind: "case" })}>
+                    <Pencil aria-hidden="true" />
+                    Editá la causa
+                  </Button>
+                )}
+              </div>
             </div>
           </header>
         </div>

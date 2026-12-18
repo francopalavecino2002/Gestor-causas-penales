@@ -12,7 +12,14 @@ import {
   CIVIL_CATALOGS,
   DETAIL_CIVIL,
 } from "../src/test/area-fixtures";
-import { CASES, casePageFor, DETAILS, HEARINGS_BY_CASE, MEASURES } from "../src/test/case-fixtures";
+import {
+  CASE_MODELO,
+  CASES,
+  casePageFor,
+  DETAILS,
+  HEARINGS_BY_CASE,
+  MEASURES,
+} from "../src/test/case-fixtures";
 import type { CatalogItem, CatalogView } from "../src/features/catalogs/catalog-types";
 import type { DeadlineView } from "../src/features/deadlines/deadline-types";
 import type {
@@ -282,6 +289,60 @@ function caseResource(path: string, area: string | null): unknown {
  * A stateful stand-in for the auth endpoints, served with page.route so the e2e suite does not
  * need the backend. Checks the CSRF header on writes like the real one does.
  */
+interface ChatBody {
+  caseId: string | null;
+  messages: { role: string; text: string }[];
+}
+
+/** What a provider would answer from the fictitious records, with citations as the API sends them. */
+function chatAnswer(body: ChatBody) {
+  const caseSource = {
+    number: 1,
+    kind: "CASE",
+    id: CASE_MODELO.id,
+    caseId: CASE_MODELO.id,
+    caseCaption: CASE_MODELO.caption,
+    title: CASE_MODELO.caption,
+  };
+  const hearing = {
+    number: 2,
+    kind: "HEARING",
+    id: CASE_MODELO.summary.nextHearing?.id ?? CASE_MODELO.id,
+    caseId: CASE_MODELO.id,
+    caseCaption: CASE_MODELO.caption,
+    title: "Revisión de prisión preventiva · 23/11/2026 11:00",
+  };
+  const deadline = {
+    number: 3,
+    kind: "DEADLINE",
+    id: "d0000000-0000-4000-8000-000000000001",
+    caseId: CASE_MODELO.id,
+    caseCaption: CASE_MODELO.caption,
+    title: "Duración de la prisión preventiva · vence 15/02/2027",
+  };
+  if (body.caseId) {
+    return {
+      answer:
+        "**Resumen de la causa**\n\nCarla Modelo está detenida con prisión preventiva y la causa sigue en investigación preparatoria [1].\n\n- Hoy a las 11:00 tenés la revisión de la prisión preventiva en la Sala 5 de la Ciudad Judicial, con la Dra. Silvia Muestra [2].\n- La prisión preventiva vence el 15/02/2027 (art. 119, CPP Neuquén; cálculo asistido: verificá con la norma) [3].\n\nPara preparar la revisión, conviene repasar los riesgos procesales que se tuvieron en cuenta al dictarla.",
+      sources: [caseSource, hearing, deadline],
+      consulted: 9,
+      caseCaption: CASE_MODELO.caption,
+      disclaimer: CHAT_DISCLAIMER,
+    };
+  }
+  return {
+    answer:
+      "Esta semana tenés **una audiencia con imputada detenida**:\n\n- Hoy, lunes 23/11/2026 a las 11:00: revisión de la prisión preventiva de Carla Modelo, en la Sala 5 [1]. Se superpone con otra audiencia de Hugo, así que revisá quién va.\n\nLas demás audiencias de la semana están en la Agenda.",
+    sources: [{ ...hearing, number: 1 }],
+    consulted: 23,
+    caseCaption: null,
+    disclaimer: CHAT_DISCLAIMER,
+  };
+}
+
+const CHAT_DISCLAIMER =
+  "Respuesta generada por IA a partir de tus registros: puede equivocarse u omitir datos. Verificá en la causa y en la norma antes de actuar.";
+
 export async function mockBackend(page: Page, options: MockBackendOptions = {}) {
   const state = {
     signedIn: options.signedIn ?? false,
@@ -298,6 +359,14 @@ export async function mockBackend(page: Page, options: MockBackendOptions = {}) 
     emailVerified: !options.emailNotVerified,
   };
   const calls: string[] = [];
+  const aiStatus = () => ({
+    available: true,
+    enabled: state.aiAssist,
+    provider: "Google Gemini",
+    chatAvailable: true,
+    chatProvider: "Google Gemini",
+    chatDataUsedForTraining: true,
+  });
   const settings = settingsBackend();
   const forms = formsBackend();
   const tasks = tasksBackend(options.tasks ?? [], DEMO_ME.id);
@@ -373,6 +442,11 @@ export async function mockBackend(page: Page, options: MockBackendOptions = {}) 
         return problem(route, firmUsersAnswer.status, firmUsersAnswer.problem);
       }
       return route.fulfill({ status: firmUsersAnswer.status, json: firmUsersAnswer.json });
+    }
+
+    if (method === "POST" && path === "/api/v1/ai-assist/chat") {
+      if (!state.aiAssist) return problem(route, 409, "ai-assist-disabled");
+      return route.fulfill({ status: 200, json: chatAnswer(request.postDataJSON() as ChatBody) });
     }
 
     const draft = /^\/api\/v1\/cases\/([0-9a-f-]+)\/hearing-drafts$/.exec(path);
@@ -472,13 +546,13 @@ export async function mockBackend(page: Page, options: MockBackendOptions = {}) 
       case "GET /api/v1/ai-assist":
         return route.fulfill({
           status: 200,
-          json: { available: true, enabled: state.aiAssist, provider: "Google Gemini" },
+          json: aiStatus(),
         });
       case "PUT /api/v1/ai-assist": {
         state.aiAssist = (request.postDataJSON() as { enabled: boolean }).enabled;
         return route.fulfill({
           status: 200,
-          json: { available: true, enabled: state.aiAssist, provider: "Google Gemini" },
+          json: aiStatus(),
         });
       }
       case "GET /api/v1/auth/csrf":

@@ -25,7 +25,7 @@ import org.springframework.transaction.annotation.Transactional;
  * hearing types, and it never saves anything on its own: it returns a draft for the lawyer to review.
  */
 @Service
-@EnableConfigurationProperties(AiAssistProperties.class)
+@EnableConfigurationProperties({AiAssistProperties.class, AiChatProperties.class})
 class AiAssistService {
 
     static final String PROVIDER = "Google Gemini";
@@ -43,9 +43,13 @@ class AiAssistService {
     private final Cases cases;
     private final CatalogService catalogs;
     private final Clock clock;
+    private final ChatModel chatModel;
+    private final AiChatProperties chatProperties;
 
     AiAssistService(
             AiAssistProperties properties,
+            AiChatProperties chatProperties,
+            ChatModel chatModel,
             AiAssistSettingRepository settings,
             AiAssistUseRepository uses,
             HearingNotificationReader reader,
@@ -59,11 +63,13 @@ class AiAssistService {
         this.cases = cases;
         this.catalogs = catalogs;
         this.clock = clock;
+        this.chatModel = chatModel;
+        this.chatProperties = chatProperties;
     }
 
     @Transactional(readOnly = true)
     AiAssistStatus status() {
-        return new AiAssistStatus(properties.configured(), firmEnabled(), PROVIDER);
+        return status(firmEnabled());
     }
 
     @Transactional
@@ -74,7 +80,17 @@ class AiAssistService {
         settings.findFirstBy().ifPresentOrElse(
                 setting -> setting.change(enabled), () -> settings.save(AiAssistSetting.create(enabled, clock.instant())));
         settings.flush();
-        return new AiAssistStatus(properties.configured(), enabled, PROVIDER);
+        return status(enabled);
+    }
+
+    private AiAssistStatus status(boolean enabled) {
+        return new AiAssistStatus(
+                properties.configured(),
+                enabled,
+                PROVIDER,
+                chatModel.available(),
+                chatModel.providerName(),
+                chatProperties.dataUsedForTraining());
     }
 
     /**
@@ -83,15 +99,7 @@ class AiAssistService {
      * and the usage row is kept even when the provider fails.
      */
     HearingDraft hearingDraft(AuthenticatedUser user, UUID caseId, String notificationText) {
-        if (!properties.configured()) {
-            throw new AiAssistUnavailableException();
-        }
-        if (!firmEnabled()) {
-            throw new AiAssistDisabledException();
-        }
-        if (uses.countByUsedAtAfter(clock.instant().minus(Duration.ofMinutes(1))) >= MAX_REQUESTS_PER_MINUTE) {
-            throw new AiAssistRateLimitedException();
-        }
+        requireReady(properties.configured());
         CaseRef caseRef = cases.findVisible(user, caseId).orElseThrow(AiCaseNotFoundException::new);
         List<HearingTypeOption> types = catalogs.view(caseRef.practiceArea(), Catalog.HEARING_TYPES, false).items()
                 .stream()
@@ -101,10 +109,10 @@ class AiAssistService {
         try {
             raw = reader.read(notificationText, types);
         } catch (AiProviderException exception) {
-            record(user, caseId, Outcome.FAILED);
+            record(user, Feature.HEARING_FROM_NOTIFICATION, caseId, Outcome.FAILED);
             throw exception;
         }
-        record(user, caseId, Outcome.SUCCEEDED);
+        record(user, Feature.HEARING_FROM_NOTIFICATION, caseId, Outcome.SUCCEEDED);
         return HearingDrafts.checked(raw, types);
     }
 
@@ -112,7 +120,24 @@ class AiAssistService {
         return settings.findFirstBy().map(AiAssistSetting::isEnabled).orElse(false);
     }
 
-    private void record(AuthenticatedUser user, UUID caseId, Outcome outcome) {
-        uses.save(AiAssistUse.of(user.userId(), Feature.HEARING_FROM_NOTIFICATION, caseId, outcome, clock.instant()));
+    /**
+     * Fails unless the installation has the feature's provider, the firm turned the assistance on and
+     * the firm is under the per-minute limit, which every feature shares.
+     */
+    void requireReady(boolean providerConfigured) {
+        if (!providerConfigured) {
+            throw new AiAssistUnavailableException();
+        }
+        if (!firmEnabled()) {
+            throw new AiAssistDisabledException();
+        }
+        if (uses.countByUsedAtAfter(clock.instant().minus(Duration.ofMinutes(1))) >= MAX_REQUESTS_PER_MINUTE) {
+            throw new AiAssistRateLimitedException();
+        }
+    }
+
+    /** The usage log: who, which feature, which case (or none), how it went. Never the texts. */
+    void record(AuthenticatedUser user, Feature feature, UUID caseId, Outcome outcome) {
+        uses.save(AiAssistUse.of(user.userId(), feature, caseId, outcome, clock.instant()));
     }
 }

@@ -14,7 +14,14 @@ import {
 } from "@/test/mock-api";
 import { renderApp } from "@/test/render-app";
 
-const ON: AiAssistStatus = { available: true, enabled: true, provider: "Google Gemini" };
+const ON: AiAssistStatus = {
+  available: true,
+  enabled: true,
+  provider: "Google Gemini",
+  chatAvailable: true,
+  chatProvider: "Google Gemini",
+  chatDataUsedForTraining: true,
+};
 const OFF: AiAssistStatus = { ...ON, enabled: false };
 
 const DRAFT: HearingDraft = {
@@ -177,7 +184,7 @@ describe("settings: AI assistance", () => {
 
   it("says plainly when the installation has no provider", async () => {
     signedIn(undefined, {
-      "GET /api/v1/ai-assist": () => json(200, { ...OFF, available: false }),
+      "GET /api/v1/ai-assist": () => json(200, { ...OFF, available: false, chatAvailable: false }),
     });
     renderApp("/ajustes/ia");
 

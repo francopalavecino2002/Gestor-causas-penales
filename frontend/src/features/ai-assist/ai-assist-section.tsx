@@ -6,26 +6,31 @@ import { Badge } from "@/components/ui/badge";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
+import type { AiAssistStatus } from "@/features/ai-assist/ai-assist-api";
 import { useAiAssist, useChangeAiAssist } from "@/features/ai-assist/ai-assist-queries";
 import { settingsErrorMessage } from "@/features/settings/settings-errors";
 import { useAnnouncement, useCanEditSettings } from "@/features/settings/settings-hooks";
 import { SavedStatus, SettingsPage } from "@/features/settings/settings-layout";
 
 /** What the assistance does and what it never does, written for a lawyer. */
-function Rules({ provider }: { provider: string }) {
+function Rules({ status }: { status: AiAssistStatus }) {
   return (
     <ul className="grid max-w-prose list-disc gap-1.5 pl-5 text-body">
       <li>
-        Hoy hace una sola cosa: al cargar una audiencia, pegás la notificación de la OFIJU o del
-        SINE y completa el formulario.
+        <strong>Audiencias desde una notificación:</strong> al cargar una audiencia, pegás la
+        notificación de la OFIJU o del SINE y completa el formulario. Solo se envía el texto que
+        pegás y los nombres de tus tipos de audiencia, a {status.provider}.
+      </li>
+      <li>
+        <strong>Asistente:</strong> una pestaña para preguntar con tus palabras sobre causas,
+        audiencias, plazos y tareas. Cada persona solo consulta lo que ya puede ver (las causas
+        reservadas siguen reservadas) y en cada pregunta se envían a {status.chatProvider} solo los
+        registros que hacen falta, no toda la base. Cada respuesta dice de dónde sacó los datos.
       </li>
       <li>Nunca guarda nada sola: vos revisás cada dato y guardás.</li>
-      <li>
-        Solo se envía el texto que pegás y los nombres de tus tipos de audiencia, a {provider}. El
-        texto no se guarda en el sistema.
-      </li>
+      <li>Ni los textos ni las conversaciones se guardan en el sistema.</li>
       <li>Cada uso queda registrado: quién, cuándo y en qué causa.</li>
-      <li>No redacta escritos ni busca jurisprudencia.</li>
+      <li>No presenta escritos ni inventa jurisprudencia: te ayuda, el control es tuyo.</li>
     </ul>
   );
 }
@@ -56,8 +61,9 @@ export function AiAssistSection() {
       section="/ajustes/ia"
       intro={
         <p>
-          Una ayuda opcional para no cargar dos veces lo que ya dice una notificación. Viene
-          desactivada: la persona titular decide si el estudio la usa.
+          Una ayuda opcional para no cargar dos veces lo que ya dice una notificación y para
+          encontrar rápido lo que necesitás de tus causas. Viene desactivada: la persona titular
+          decide si el estudio la usa.
         </p>
       }
     >
@@ -77,9 +83,9 @@ export function AiAssistSection() {
         >
           <div className="flex flex-wrap items-center gap-3">
             <h2 id={`${id}-title`} className="text-title font-bold">
-              Cargar audiencias desde una notificación
+              Asistente de IA del estudio
             </h2>
-            {!data.available ? (
+            {!data.available && !data.chatAvailable ? (
               <Badge variant="neutral">No disponible</Badge>
             ) : data.enabled ? (
               <Badge variant="efectiva">Activado</Badge>
@@ -87,7 +93,7 @@ export function AiAssistSection() {
               <Badge variant="outline">Desactivado</Badge>
             )}
           </div>
-          <Rules provider={data.provider} />
+          <Rules status={data} />
 
           <Alert variant="deadline">
             <ShieldAlert aria-hidden="true" />
@@ -99,7 +105,7 @@ export function AiAssistSection() {
             </AlertDescription>
           </Alert>
 
-          {data.available ? (
+          {data.available || data.chatAvailable ? (
             <div className="flex min-h-11 items-center gap-3">
               <Switch
                 id={`${id}-enabled`}

@@ -278,3 +278,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   verification link (`/verificar-email`, hashed, once, 24 hours; a login before that sends a new one);
   a honeypot field and limits of 3 per hour per email and 5 per client address instead of a CAPTCHA
   (ADR-0050).
+- Assistant chat (T78, ADR-0051): an "Asistente IA" tab to ask about everything the user can
+  see or one case; the server picks a bounded set of records through each feature's permission
+  checks, the answer cites and links them, and each question is logged without its text. Provider
+  configurable: Gemini or any OpenAI-compatible server (for example a local Ollama).

@@ -50,6 +50,7 @@ describe("app shell", () => {
       "Plazos",
       "Tareas",
       "Novedades",
+      "Asistente IA",
       "Personas",
       "Honorarios",
     ]);
@@ -70,7 +71,7 @@ describe("app shell", () => {
     expect(within(nav).getByRole("link", { name: "Agenda" })).not.toHaveAttribute("aria-current");
   });
 
-  it("keeps five sections in the phone's bottom nav, Personas and Honorarios in its account menu", async () => {
+  it("keeps five sections in the phone's bottom nav, the rest in its account menu", async () => {
     signedIn();
     renderApp("/");
     await screen.findByRole("heading", { level: 1, name: "Audiencias de hoy" });
@@ -86,6 +87,10 @@ describe("app shell", () => {
     // The top bar's menu comes first in the DOM.
     openMenu(firstMatch(screen.getAllByRole("button", { name: /Tu cuenta/ })));
     const menu = await screen.findByRole("menu");
+    expect(within(menu).getByRole("menuitem", { name: "Asistente IA" })).toHaveAttribute(
+      "href",
+      "/asistente",
+    );
     expect(within(menu).getByRole("menuitem", { name: "Personas" })).toHaveAttribute(
       "href",
       "/personas",
