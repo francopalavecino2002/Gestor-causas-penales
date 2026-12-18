@@ -1,15 +1,39 @@
 # Gestor de causas penales
 
-[![CI](https://github.com/francopalavecino2002/Gestor-causas-penales/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/francopalavecino2002/Gestor-causas-penales/actions/workflows/ci.yml)
+[![CI](https://github.com/francopalavecino2002/gestor-causas-penales/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/francopalavecino2002/gestor-causas-penales/actions/workflows/ci.yml)
+[![Tests](https://img.shields.io/badge/tests-1.623%20en%20verde-2ea44f)](#tests)
 [![Cobertura backend](https://img.shields.io/badge/cobertura%20backend-97%25-brightgreen)](#tests)
-[![Tests](https://img.shields.io/badge/tests-909%20en%20verde-2ea44f)](#tests)
+![Java 21](https://img.shields.io/badge/Java-21-orange)
+![Spring Boot 4](https://img.shields.io/badge/Spring%20Boot-4-6db33f)
+![React 19](https://img.shields.io/badge/React-19-61dafb)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-18-336791)
 
-Gestor de causas penales para estudios jurídicos chicos (1 a 5 abogados), pensado para el
-**proceso penal acusatorio de Neuquén** (CPP, Ley 2784).
+Gestor de causas para estudios jurídicos chicos (1 a 5 abogados), pensado primero para el
+**proceso penal acusatorio de Neuquén** (CPP, Ley 2784) y extensible a otros fueros (civil,
+laboral, familia) y otras provincias sin tocar código. Aplicación web full-stack, multi-estudio y
+mobile-first (PWA), con Java + Spring Boot en el backend y React + TypeScript en el frontend.
 
-> **Estado:** prototipo listo para mostrar. Se puede recorrer completo en 10 minutos desde una
-> notebook o un celular ([guion de la demo](docs/DEMO.md)). Todavía no está en producción y todos los
-> datos del repositorio son **ficticios**. Ver el [ROADMAP](ROADMAP.md).
+> **Estado:** en desarrollo activo. La demo se recorre completa en 10 minutos desde una notebook o
+> un celular ([guion de la demo](docs/DEMO.md)) y todos los datos del repositorio son
+> **ficticios**. Próximos pasos en el [ROADMAP](ROADMAP.md).
+
+<details>
+<summary><strong>In English</strong></summary>
+
+A full-stack, multi-tenant case manager for small criminal-defence law firms in Neuquén,
+Argentina, where the accusatory procedure revolves around oral hearings. The hearing agenda is
+the home screen; case files, defendants and deadlines hang from it. Highlights: a deadline rule
+engine for the local criminal procedure code (business days with court holidays, extensions,
+suspending events) that always shows its legal source, per-firm configuration without code
+(catalogs, custom fields in JSONB, jurisdiction packages in versioned YAML), tenant isolation with
+Hibernate `@TenantId` tested end to end, TOTP two-factor auth, an append-only audit log protected
+by PostgreSQL triggers, CSV/Excel import, and a mobile-first PWA. Java 21, Spring Boot 4,
+PostgreSQL, React 19, TypeScript, Tailwind CSS v4, TanStack, Testcontainers and Playwright; about
+1,600 automated tests run in GitHub Actions on every PR. Built with an autonomous AI-agent
+workflow (Claude Code orchestrating, free models via OpenCode) where every change ships as a
+reviewed, CI-green pull request. UI and docs are in Spanish; code, commits and ADRs in English.
+
+</details>
 
 <p align="center">
   <img src="docs/screenshots/demo/demo-flow.gif" alt="Recorrido de la demo: ingreso con segundo factor, agenda de hoy y de la semana, plazos de detenidos, legajo con imputados y plazos, catálogos e importación" width="960">
@@ -42,10 +66,30 @@ semana, de qué legajo, en qué sala y quién del estudio va. La demo se resume 
   códigos de recuperación, historial de cambios inalterable y **nada se borra: se archiva**.
   Los antecedentes penales son datos sensibles (Ley 25.326, art. 7) y no se cargan.
 
+Además, pensado para el día a día de un estudio chico:
+
+- **Varios fueros:** penal, civil, laboral y familia como paquetes de configuración; cada estudio
+  activa los que usa y la causa se adapta a su fuero.
+- **Tareas y novedades:** tareas por responsable con vencimiento, y un muro de novedades del
+  estudio armado a partir del historial de cambios.
+- **Agenda en tu calendario:** feed iCalendar privado y revocable para Google Calendar, Outlook o
+  iPhone, y descarga `.ics` de una audiencia.
+- **Personas con control de conflictos:** ficha de cliente con contactos autorizados y
+  consentimiento, y aviso de posible conflicto de intereses por número de documento.
+- **Calculadoras:** honorarios en JUS según la Ley 1594 con el valor vigente del JUS, y una
+  calculadora pública de plazos del CPP que se usa sin iniciar sesión.
+- **Listo para sumar estudios:** alta del estudio con prueba gratis y verificación por correo,
+  usuarios con contraseña temporal, recuperación de contraseña por correo, segundo factor
+  autogestionado, respaldos diarios con restauración probada y una imagen Docker para producción.
+- **IA opcional y apagada por defecto:** completa el formulario de una audiencia a partir del
+  texto de una notificación, contrastado con los catálogos del estudio; el texto no se guarda y
+  el abogado revisa antes de guardar.
+
 ## Capturas
 
-Las 20 pantallas de la demo, en celular y escritorio, están en
-[`docs/screenshots/demo/`](docs/screenshots/demo/). Una selección:
+Las pantallas de la demo, en celular y escritorio, están en
+[`docs/screenshots/demo/`](docs/screenshots/demo/), y las de cada funcionalidad en
+[`docs/screenshots/`](docs/screenshots/). Una selección:
 
 | Celular (390 × 844) | Escritorio (1440 × 900) |
 |---------------------|-------------------------|
@@ -53,6 +97,9 @@ Las 20 pantallas de la demo, en celular y escritorio, están en
 | <img src="docs/screenshots/demo/06-deadlines-detainees-mobile.png" alt="Plazos de detenidos en celular" width="200"> | <img src="docs/screenshots/demo/06-deadlines-detainees-desktop.png" alt="Plazos de detenidos en escritorio" width="560"> |
 | <img src="docs/screenshots/demo/09-case-defendants-mobile.png" alt="Imputados de un legajo en celular" width="200"> | <img src="docs/screenshots/demo/09-case-defendants-desktop.png" alt="Imputados de un legajo en escritorio" width="560"> |
 | <img src="docs/screenshots/demo/13-settings-catalogs-mobile.png" alt="Catálogos del estudio en celular" width="200"> | <img src="docs/screenshots/demo/13-settings-catalogs-desktop.png" alt="Catálogos del estudio en escritorio" width="560"> |
+| <img src="docs/screenshots/t47/tasks-mine-mobile-light.png" alt="Tareas del abogado en celular" width="200"> | <img src="docs/screenshots/t47/tasks-mine-desktop-light.png" alt="Tareas del abogado en escritorio" width="560"> |
+| <img src="docs/screenshots/t50/fees-result-mobile-light.png" alt="Calculadora de honorarios en JUS en celular" width="200"> | <img src="docs/screenshots/t50/fees-result-desktop-light.png" alt="Calculadora de honorarios en JUS en escritorio" width="560"> |
+| <img src="docs/screenshots/t51/public-calculator-result-mobile-light.png" alt="Calculadora pública de plazos en celular" width="200"> | <img src="docs/screenshots/t51/public-calculator-result-desktop-light.png" alt="Calculadora pública de plazos en escritorio" width="560"> |
 
 El GIF se arma con `npm --prefix frontend run demo:gif` a partir de las capturas de escritorio, que
 salen de la demo real con `bash scripts/e2e-demo.sh --screenshots`.
@@ -70,8 +117,8 @@ flowchart LR
         SEC["Spring Security<br/>sesión + CSRF + TOTP"]
         API["API REST /api/v1<br/>problem+json"]
         subgraph FEAT["Módulos por funcionalidad"]
-            DOM["hearing · casefile · person<br/>deadline · customfield · dataimport"]
-            BASE["jurisdiction · tenancy · user<br/>security · audit · demo"]
+            DOM["hearing · casefile · person · deadline<br/>task · news · fee · calendarfeed<br/>customfield · dataimport · aiassist"]
+            BASE["jurisdiction · tenancy · user · signup<br/>security · audit · mail · bootstrap"]
         end
         HIB["JPA / Hibernate<br/>@TenantId + listeners de auditoría"]
     end
@@ -166,10 +213,10 @@ frontend 5173.
 
 | Suite | Qué cubre | Tests | Comando |
 |-------|-----------|------:|---------|
-| Backend | Unitarios (motor de plazos por tipo de cómputo, TOTP con vectores del RFC 6238, lectores CSV/Excel) e integración con PostgreSQL real en Testcontainers (API, aislamiento entre estudios, auditoría) | 572 | `cd backend && ./mvnw -B verify` |
-| Frontend unitarios | Componentes y pantallas con Vitest + Testing Library | 311 | `cd frontend && npm test -- --run` |
-| Frontend e2e | Pantallas en Chromium con el backend simulado, celular y escritorio | 20 | `cd frontend && npm run test:e2e` |
-| Demo e2e | El recorrido de la demo contra el backend real con los datos ficticios: login + TOTP, agenda, legajo, plazos, importación | 6 | `bash scripts/e2e-demo.sh` |
+| Backend | Unitarios (motor de plazos por tipo de cómputo, TOTP con vectores del RFC 6238, lectores CSV/Excel) e integración con PostgreSQL real en Testcontainers (API, aislamiento entre estudios, auditoría) | 949 | `cd backend && ./mvnw -B verify` |
+| Frontend unitarios | Componentes y pantallas con Vitest + Testing Library | 612 | `cd frontend && npm test -- --run` |
+| Frontend e2e | Pantallas en Chromium con el backend simulado, celular y escritorio | 53 | `cd frontend && npm run test:e2e` |
+| Demo e2e | El recorrido de la demo contra el backend real con los datos ficticios: login + TOTP, agenda, legajo, plazos, importación | 9 | `bash scripts/e2e-demo.sh` |
 
 Cobertura de líneas del backend con JaCoCo (unitarios + integración): **97,0 %** (5005 de 5161
 líneas), medida el 23/11/2026. El informe queda en `backend/target/site/jacoco/index.html` después de `verify`; en
@@ -178,7 +225,7 @@ CI el porcentaje aparece en el resumen del job y el informe completo se sube com
 
 ## Decisiones técnicas
 
-Cada decisión importante tiene un ADR en [docs/DECISIONS.md](docs/DECISIONS.md) (30 en total). Las principales:
+Cada decisión importante tiene un ADR en [docs/DECISIONS.md](docs/DECISIONS.md) (50 en total). Las principales:
 
 | Decisión | Por qué | ADR |
 |----------|---------|-----|
@@ -214,7 +261,8 @@ flowchart LR
 
 - **El ROADMAP es la cola de trabajo.** Cada tarea dice su dueño y de qué depende; el orquestador
   toma la primera lista, crea la rama, planifica, delega, verifica, pide revisión, abre el PR, espera
-  la CI y mergea. Son 40 PRs para llegar al prototipo: uno por tarea, más los de proceso.
+  la CI y mergea. Fueron 40 PRs para llegar al prototipo y hoy son más de 65: uno por tarea, más
+  los de proceso.
 - **No confiar en el "todo pasa" de otro modelo.** Las reglas del proyecto
   ([`CLAUDE.md`](CLAUDE.md)) obligan al orquestador a correr de nuevo el build y los tests y leer la
   salida antes de cada PR. Los modelos gratuitos a veces se cortan a mitad de tarea o dicen que
@@ -234,3 +282,13 @@ Detalle y puesta en marcha en [docs/AUTOPILOT.md](docs/AUTOPILOT.md); cambios po
 [CHANGELOG.md](CHANGELOG.md).
 
 Las reglas de dominio marcadas `[validar]` son supuestos pendientes de confirmar con un abogado.
+
+## Autor
+
+Desarrollado por **Franco Palavecino** ([@francopalavecino2002](https://github.com/francopalavecino2002)),
+estudiante de la Tecnicatura Universitaria en Programación (UTN), de Neuquén.
+
+## Licencia
+
+El código está publicado para mostrarlo como portfolio. No tiene licencia de código abierto:
+todos los derechos reservados. Si te interesa usarlo en un estudio, escribime por GitHub.
